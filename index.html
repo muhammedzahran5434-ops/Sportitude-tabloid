@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>SPORTITUDE — Tabloid Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,900;1,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+  <style>
+    /* ── Variables ─────────────────────────────────────────── */
+    :root {
+      --bg:        #07080d;
+      --surface:   #0e1018;
+      --surface2:  #141720;
+      --border:    rgba(255,255,255,0.07);
+      --red:       #ff2d1a;
+      --red-glow:  rgba(255,45,26,0.25);
+      --yellow:    #ffd60a;
+      --cyan:      #00e5ff;
+      --text:      #e4e8f5;
+      --muted:     #6b7585;
+      --font-head: 'Bebas Neue', sans-serif;
+      --font-body: 'Barlow Condensed', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+    }
+
+    /* ── Reset ─────────────────────────────────────────────── */
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Noise grain overlay ────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.5;
+    }
+
+    /* ── Top glow stripe ────────────────────────────────────── */
+    .glow-stripe {
+      height: 3px;
+      background: linear-gradient(90deg, var(--red), var(--yellow), var(--cyan), var(--red));
+      background-size: 300% 100%;
+      animation: stripe-scroll 4s linear infinite;
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+    }
+    @keyframes stripe-scroll {
+      0%   { background-position: 0% 0%; }
+      100% { background-position: 300% 0%; }
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    .site-header {
+      position: sticky;
+      top: 3px;
+      z-index: 200;
+      background: rgba(7,8,13,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 5%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .logo {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+    .logo-main {
+      font-family: var(--font-head);
+      font-size: 2.6rem;
+      letter-spacing: 4px;
+      background: linear-gradient(135deg, #fff 30%, var(--yellow) 70%, var(--red));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1;
+    }
+    .logo-sub {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .stat-chip {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .stat-chip .num {
+      color: var(--yellow);
+      font-weight: 500;
+      font-size: 1.1rem;
+    }
+
+    .date-chip {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 14px;
+      white-space: nowrap;
+    }
+
+    /* ── AI Generator panel ─────────────────────────────────── */
+    .ai-panel {
+      margin: 1.5rem 5% 0;
+      border: 1px solid rgba(0,229,255,0.2);
+      border-radius: 1.4rem;
+      overflow: hidden;
+      background: linear-gradient(135deg, #0b0e18, #0e1521);
+    }
+
+    .ai-panel-header {
+      padding: 1rem 1.4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      gap: 12px;
+    }
+    .ai-panel-header:hover { background: rgba(0,229,255,0.04); }
+
+    .ai-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 2px;
+      color: var(--cyan);
+    }
+    .ai-label i { animation: pulse-ai 2s ease-in-out infinite; }
+    @keyframes pulse-ai {
+      0%,100% { opacity:1; transform: scale(1); }
+      50%      { opacity:0.6; transform: scale(0.9); }
+    }
+
+    .ai-toggle-icon {
+      color: var(--muted);
+      font-size: 0.8rem;
+      transition: transform 0.3s;
+    }
+    .ai-panel.open .ai-toggle-icon { transform: rotate(180deg); }
+
+    .ai-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.4s cubic-bezier(0.4,0,0.2,1);
+    }
+    .ai-panel.open .ai-body { max-height: 400px; }
+
+    .ai-inner {
+      padding: 0 1.4rem 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .ai-row { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+
+    .ai-input {
+      flex: 1;
+      min-width: 200px;
+      background: #07090f;
+      border: 1px solid rgba(0,229,255,0.2);
+      border-radius: 0.8rem;
+      padding: 0.75rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .ai-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0,229,255,0.1);
+    }
+    .ai-input::placeholder { color: var(--muted); }
+
+    .ai-gen-btn {
+      background: var(--cyan);
+      color: #000;
+      border: none;
+      padding: 0.75rem 1.4rem;
+      border-radius: 0.8rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 1px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: opacity 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .ai-gen-btn:hover   { opacity: 0.88; }
+    .ai-gen-btn:active  { transform: scale(0.97); }
+    .ai-gen-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .ai-status {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      min-height: 1.2em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ai-status.success { color: #4ade80; }
+    .ai-status.error   { color: #f87171; }
+
+    /* ── Create form ────────────────────────────────────────── */
+    .creator-section {
+      margin: 1.5rem 5%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1.4rem;
+      padding: 1.6rem;
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-label::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .form-row { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.8rem; }
+    .form-field { flex: 1; min-width: 180px; }
+
+    .form-input,
+    .form-textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 0.8rem;
+      padding: 0.75rem 1rem;
+      font-family: var(--font-body);
+      font-size: 1rem;
+      font-weight: 400;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-textarea { resize: vertical; min-height: 80px; }
+    .form-input:focus, .form-textarea:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px var(--red-glow);
+    }
+    .form-input::placeholder,
+    .form-textarea::placeholder { color: var(--muted); }
+
+    /* file picker */
+    .file-zone {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px dashed rgba(255,255,255,0.12);
+      border-radius: 0.8rem;
+      padding: 1rem 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .file-zone:hover, .file-zone.over {
+      border-color: var(--red);
+      background: rgba(255,45,26,0.04);
+    }
+    .file-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer;
+    }
+    .file-zone-icon { color: var(--red); font-size: 1.6rem; flex-shrink: 0; }
+    .file-zone-text strong { display: block; font-size: 0.9rem; color: var(--text); }
+    .file-zone-text small  { font-size: 0.75rem; color: var(--muted); font-family: var(--font-mono); }
+
+    .file-tag {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255,45,26,0.15);
+      color: #ff8a7a;
+      border: 1px solid rgba(255,45,26,0.3);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      margin-top: 6px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .file-tag.visible { display: inline-flex; }
+
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 1rem;
+    }
+
+    .publish-btn {
+      background: var(--red);
+      color: #fff;
+      border: none;
+      padding: 0.85rem 2rem;
+      border-radius: 0.8rem;
+      font-family: var(--font-head);
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 24px var(--red-glow);
+      transition: box-shadow 0.2s, transform 0.1s;
+    }
+    .publish-btn:hover  { box-shadow: 0 8px 32px rgba(255,45,26,0.5); }
+    .publish-btn:active { transform: scale(0.98); }
+
+    /* ── Controls bar ───────────────────────────────────────── */
+    .controls-bar {
+      margin: 1.5rem 5% 0;
+      display: flex;
+      gap: 0.8rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .search-wrap {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+    }
+    .search-wrap i {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 0.85rem;
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.8rem;
+      padding: 0.65rem 1rem 0.65rem 2.4rem;
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .search-input:focus { border-color: var(--red); }
+    .search-input::placeholder { color: var(--muted); }
+
+    .sort-select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.8rem;
+      padding: 0.65rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--muted);
+      outline: none;
+      cursor: pointer;
+      letter-spacing: 1px;
+    }
+    .sort-select:focus { border-color: var(--red); }
+
+    .results-count {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      white-space: nowrap;
+      letter-spacing: 1px;
+    }
+
+    /* ── Grid ───────────────────────────────────────────────── */
+    .tabloid-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 1.5rem;
+      padding: 1.2rem 5% 5rem;
+    }
+
+    /* ── Card ───────────────────────────────────────────────── */
+    .tabloid-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1.2rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.35s cubic-bezier(0.2,0.9,0.4,1.1),
+                  border-color 0.2s,
+                  box-shadow 0.35s;
+      animation: card-in 0.45s ease-out both;
+      cursor: pointer;
+    }
+    @keyframes card-in {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .tabloid-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(255,45,26,0.4);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,45,26,0.1);
+    }
+
+    /* PDF preview area — full bleed, fixed height */
+    .card-pdf-wrap {
+      position: relative;
+      width: 100%;
+      height: 210px;
+      background: #060608;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .card-pdf-wrap canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover;
+    }
+    /* gradient overlay */
+    .card-pdf-wrap::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(14,16,24,0.95) 0%, rgba(14,16,24,0.2) 50%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* headline over PDF */
+    .card-headline-over {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      z-index: 2;
+      padding: 0.8rem 1rem 0.6rem;
+    }
+    .card-headline-over .card-title {
+      font-family: var(--font-head);
+      font-size: 1.4rem;
+      letter-spacing: 1px;
+      line-height: 1.1;
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* page navigator (floats over PDF) */
+    .pdf-nav {
+      position: absolute;
+      top: 8px; right: 8px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pdf-nav-btn {
+      background: rgba(0,0,0,0.6);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #fff;
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+    .pdf-nav-btn:hover { background: rgba(255,45,26,0.6); }
+    .pdf-nav-btn:disabled { opacity: 0.3; cursor: default; }
+    .pdf-page-label {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: rgba(255,255,255,0.7);
+      background: rgba(0,0,0,0.55);
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.12);
+      white-space: nowrap;
+    }
+
+    /* fullscreen btn */
+    .card-fullscreen-btn {
+      position: absolute;
+      top: 8px; left: 8px;
+      z-index: 3;
+      background: rgba(0,0,0,0.55);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.7);
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.65rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .card-fullscreen-btn:hover { background: rgba(0,229,255,0.4); color: #fff; }
+
+    /* PDF spinner */
+    .pdf-spinner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      z-index: 1;
+    }
+    .pdf-spinner i { font-size: 1.4rem; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* no PDF placeholder */
+    .no-pdf-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(255,255,255,0.01) 0px, rgba(255,255,255,0.01) 2px,
+        transparent 2px, transparent 14px
+      );
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+    }
+    .no-pdf-placeholder i { font-size: 1.8rem; opacity: 0.3; }
+
+    /* card body */
+    .card-body {
+      padding: 0.9rem 1rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      flex: 1;
+    }
+
+    .card-summary {
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: #a0aab8;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      padding-top: 0.6rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .sport-badge {
+      background: rgba(255,45,26,0.15);
+      color: #ff8a7a;
+      border: 1px solid rgba(255,45,26,0.25);
+      border-radius: 5px;
+      padding: 2px 9px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .card-time {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .card-action-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      width: 28px; height: 28px;
+      cursor: pointer;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .card-action-btn:hover { border-color: #ff4d4d; color: #ff4d4d; background: rgba(255,77,77,0.08); }
+
+    /* ── Lightbox ───────────────────────────────────────────── */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .lightbox.active { display: flex; }
+
+    .lb-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.88);
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+    }
+
+    .lb-panel {
+      position: relative;
+      z-index: 1;
+      background: var(--surface);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 1.4rem;
+      width: 100%;
+      max-width: 820px;
+      max-height: 90vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      animation: lb-in 0.25s ease-out;
+    }
+    @keyframes lb-in {
+      from { opacity:0; transform: scale(0.94) translateY(10px); }
+      to   { opacity:1; transform: scale(1) translateY(0); }
+    }
+
+    .lb-header {
+      padding: 1rem 1.2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .lb-title {
+      font-family: var(--font-head);
+      font-size: 1.8rem;
+      letter-spacing: 1px;
+      line-height: 1.1;
+      flex: 1;
+    }
+    .lb-close {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      width: 34px; height: 34px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .lb-close:hover { border-color: #ff4d4d; color: #ff4d4d; }
+
+    .lb-body {
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .lb-pdf-area {
+      background: #05060a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+      gap: 0.8rem;
+    }
+
+    .lb-canvas-wrap {
+      width: 100%;
+      max-width: 680px;
+      position: relative;
+    }
+    .lb-canvas-wrap canvas {
+      width: 100% !important;
+      height: auto !important;
+      border-radius: 8px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+      display: block;
+    }
+
+    .lb-page-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .lb-page-btn {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 5px 14px;
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .lb-page-btn:hover:not(:disabled)  { border-color: var(--red); }
+    .lb-page-btn:disabled { opacity: 0.3; cursor: default; }
+
+    .lb-content {
+      padding: 1.2rem 1.4rem;
+    }
+    .lb-story {
+      font-size: 1rem;
+      line-height: 1.6;
+      color: #b0bac8;
+    }
+    .lb-meta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+
+    /* ── Empty state ────────────────────────────────────────── */
+    .empty-state {
+      grid-column: 1/-1;
+      text-align: center;
+      padding: 5rem 2rem;
+    }
+    .empty-state-icon {
+      font-size: 3.5rem;
+      color: var(--surface2);
+      margin-bottom: 1rem;
+      display: block;
+    }
+    .empty-state h3 {
+      font-family: var(--font-head);
+      font-size: 1.8rem;
+      letter-spacing: 2px;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+    .empty-state p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    /* ── Toast ──────────────────────────────────────────────── */
+    .toast-stack {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      display: flex;
+      flex-direction: column-reverse;
+      gap: 8px;
+      z-index: 9000;
+    }
+    .toast {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: toast-in 0.25s ease-out;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .toast.ok  { border-left: 3px solid #4ade80; }
+    .toast.err { border-left: 3px solid var(--red); }
+    .toast.info { border-left: 3px solid var(--cyan); }
+    @keyframes toast-in {
+      from { opacity:0; transform: translateX(20px); }
+      to   { opacity:1; transform: translateX(0); }
+    }
+
+    /* ── Footer ─────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: var(--muted);
+      letter-spacing: 2px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── Responsive ─────────────────────────────────────────── */
+    @media (max-width: 640px) {
+      .logo-main { font-size: 2rem; }
+      .creator-section, .ai-panel { margin-left: 4%; margin-right: 4%; }
+      .tabloid-grid { grid-template-columns: 1fr; padding-left: 4%; padding-right: 4%; }
+      .controls-bar { margin-left: 4%; margin-right: 4%; }
+      .publish-btn { width: 100%; justify-content: center; }
+    }
+
+    /* ── Scrollbar ──────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<div class="glow-stripe"></div>
+
+<!-- ── HEADER ──────────────────────────────────────────────── -->
+<header class="site-header">
+  <div class="logo">
+    <div class="logo-main">SPORTITUDE</div>
+    <div class="logo-sub">Tabloid Studio</div>
+  </div>
+  <div class="header-right">
+    <div class="stat-chip">
+      <i class="fas fa-newspaper" style="color:var(--red)"></i>
+      <span class="num" id="totalCount">0</span> TABLOIDS
+    </div>
+    <div class="date-chip" id="liveDate"></div>
+  </div>
+</header>
+
+<!-- ── AI GENERATOR ─────────────────────────────────────────── -->
+<div class="ai-panel" id="aiPanel">
+  <div class="ai-panel-header" id="aiPanelHeader">
+    <div class="ai-label">
+      <i class="fas fa-wand-magic-sparkles"></i>
+      AI STORY GENERATOR — POWERED BY CLAUDE
+    </div>
+    <i class="fas fa-chevron-down ai-toggle-icon"></i>
+  </div>
+  <div class="ai-body">
+    <div class="ai-inner">
+      <div class="ai-row">
+        <input class="ai-input" id="aiTopic"    placeholder="Topic / Match / Event  e.g. 'FATH MATES vs Al Ahli final'" style="flex:2">
+        <input class="ai-input" id="aiSport"    placeholder="Sport / League" style="flex:1">
+        <button class="ai-gen-btn" id="aiGenBtn">
+          <i class="fas fa-bolt"></i> GENERATE
+        </button>
+      </div>
+      <div class="ai-status" id="aiStatus"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── CREATE FORM ───────────────────────────────────────────── -->
+<section class="creator-section">
+  <div class="section-label"><i class="fas fa-pen-nib" style="color:var(--red)"></i> NEW TABLOID</div>
+  <div class="form-row">
+    <div class="form-field" style="flex:2">
+      <input class="form-input" id="fTitle" placeholder="🔥 Headline">
+    </div>
+    <div class="form-field" style="flex:1">
+      <input class="form-input" id="fSport" placeholder="⚽ Sport / League">
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-field">
+      <textarea class="form-textarea" id="fContent" placeholder="Write the story…" rows="3"></textarea>
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-field">
+      <div class="file-zone" id="fileZone">
+        <input type="file" id="fileInput" accept=".pdf">
+        <div class="file-zone-icon"><i class="fas fa-file-pdf"></i></div>
+        <div class="file-zone-text">
+          <strong>Attach PDF — click or drag &amp; drop</strong>
+          <small>First page becomes the card thumbnail · all pages browsable</small>
+        </div>
+      </div>
+      <div class="file-tag" id="fileTag"><i class="fas fa-check"></i><span id="fileTagName"></span></div>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button class="publish-btn" id="publishBtn">
+      <i class="fas fa-broadcast-tower"></i> PUBLISH
+    </button>
+  </div>
+</section>
+
+<!-- ── CONTROLS BAR ──────────────────────────────────────────── -->
+<div class="controls-bar">
+  <div class="search-wrap">
+    <i class="fas fa-search"></i>
+    <input class="search-input" id="searchInput" placeholder="Search tabloids…">
+  </div>
+  <select class="sort-select" id="sortSelect">
+    <option value="newest">NEWEST FIRST</option>
+    <option value="oldest">OLDEST FIRST</option>
+    <option value="az">A → Z</option>
+    <option value="za">Z → A</option>
+  </select>
+  <div class="results-count" id="resultsCount"></div>
+</div>
+
+<!-- ── GRID ─────────────────────────────────────────────────── -->
+<div class="tabloid-grid" id="grid"></div>
+
+<!-- ── LIGHTBOX ─────────────────────────────────────────────── -->
+<div class="lightbox" id="lightbox">
+  <div class="lb-backdrop" id="lbBackdrop"></div>
+  <div class="lb-panel">
+    <div class="lb-header">
+      <div class="lb-title" id="lbTitle"></div>
+      <button class="lb-close" id="lbClose"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="lb-body">
+      <div class="lb-pdf-area" id="lbPdfArea" style="display:none">
+        <div class="lb-canvas-wrap">
+          <canvas id="lbCanvas"></canvas>
+        </div>
+        <div class="lb-page-controls">
+          <button class="lb-page-btn" id="lbPrev"><i class="fas fa-chevron-left"></i> PREV</button>
+          <span id="lbPageLabel">1 / 1</span>
+          <button class="lb-page-btn" id="lbNext">NEXT <i class="fas fa-chevron-right"></i></button>
+        </div>
+      </div>
+      <div class="lb-content">
+        <div class="lb-story" id="lbStory"></div>
+        <div class="lb-meta" id="lbMeta"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST STACK ───────────────────────────────────────────── -->
+<div class="toast-stack" id="toastStack"></div>
+
+<footer>SPORTITUDE · TABLOID STUDIO · CLAUDE-POWERED · PDF FIRST-PAGE THUMBNAILS</footer>
+
+<script>
+  // ═══════════════════════════════════════════════════════════════
+  // SETUP
+  // ═══════════════════════════════════════════════════════════════
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+  const KEY = 'sportitude_v6';
+  let tabloids = [];
+  let pendingPdfB64  = null;
+  let pendingPdfName = null;
+
+  // Per-card PDF state: cardId → { pdf, page, total }
+  const pdfState = {};
+
+  // ═══════════════════════════════════════════════════════════════
+  // TOAST
+  // ═══════════════════════════════════════════════════════════════
+  function toast(msg, type = 'ok') {
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    const icons = { ok:'fa-circle-check', err:'fa-circle-xmark', info:'fa-circle-info' };
+    el.innerHTML = `<i class="fas ${icons[type] || icons.ok}" style="color:${type==='ok'?'#4ade80':type==='err'?'var(--red)':'var(--cyan)'}"></i>${msg}`;
+    document.getElementById('toastStack').appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // STORAGE
+  // ═══════════════════════════════════════════════════════════════
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(tabloids)); }
+    catch(e) { toast('Storage full — delete older tabloids.', 'err'); }
+  }
+  function load() {
+    try { tabloids = JSON.parse(localStorage.getItem(KEY) || '[]'); }
+    catch(e) { tabloids = []; }
+    refresh();
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // FILE PICKER
+  // ═══════════════════════════════════════════════════════════════
+  const fileInput = document.getElementById('fileInput');
+  const fileZone  = document.getElementById('fileZone');
+  const fileTag   = document.getElementById('fileTag');
+  const fileTagNm = document.getElementById('fileTagName');
+
+  fileInput.addEventListener('change', () => fileInput.files[0] && readPdf(fileInput.files[0]));
+  fileZone.addEventListener('dragover',  e => { e.preventDefault(); fileZone.classList.add('over'); });
+  fileZone.addEventListener('dragleave', () => fileZone.classList.remove('over'));
+  fileZone.addEventListener('drop', e => {
+    e.preventDefault(); fileZone.classList.remove('over');
+    const f = e.dataTransfer.files[0];
+    f && f.type === 'application/pdf' ? readPdf(f) : toast('Drop a PDF file.', 'err');
+  });
+
+  function readPdf(file) {
+    const r = new FileReader();
+    r.onload  = ev => {
+      pendingPdfB64  = ev.target.result;
+      pendingPdfName = file.name;
+      fileTagNm.textContent = file.name;
+      fileTag.classList.add('visible');
+      toast(`PDF loaded: ${file.name}`, 'info');
+    };
+    r.onerror = () => toast('Could not read file.', 'err');
+    r.readAsDataURL(file);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // PDF RENDERING
+  // ═══════════════════════════════════════════════════════════════
+  async function loadPdf(id, dataUrl) {
+    if (pdfState[id]) return pdfState[id];
+    try {
+      const raw = atob(dataUrl.split(',')[1]);
+      const buf = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) buf[i] = raw.charCodeAt(i);
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      pdfState[id] = { pdf, page: 1, total: pdf.numPages };
+      return pdfState[id];
+    } catch(e) { return null; }
+  }
+
+  async function renderPageOnCanvas(id, canvas, targetWidth) {
+    const state = pdfState[id];
+    if (!state) return;
+    const page = await state.pdf.getPage(state.page);
+    const vp0  = page.getViewport({ scale: 1 });
+    const sc   = (targetWidth || canvas.parentElement.clientWidth) / vp0.width;
+    const vp   = page.getViewport({ scale: sc });
+    canvas.width  = vp.width;
+    canvas.height = vp.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+  }
+
+  // init card pdf (thumbnail — fills 210px high container)
+  async function initCardPdf(id, dataUrl, canvas, spinner, navWrap) {
+    const state = await loadPdf(id, dataUrl);
+    if (!state) {
+      spinner.innerHTML = '<i class="fas fa-exclamation-triangle" style="animation:none;color:var(--red)"></i><span>PDF error</span>';
+      return;
+    }
+    const w = canvas.parentElement.clientWidth || 360;
+    await renderPageOnCanvas(id, canvas, w);
+    spinner.remove();
+
+    // show nav if multi-page
+    if (state.total > 1) {
+      navWrap.style.display = 'flex';
+      updateCardNav(id, navWrap);
+    }
+  }
+
+  function updateCardNav(id, navWrap) {
+    const state = pdfState[id];
+    if (!state) return;
+    navWrap.querySelector('.prev-btn').disabled = state.page <= 1;
+    navWrap.querySelector('.next-btn').disabled = state.page >= state.total;
+    navWrap.querySelector('.page-lbl').textContent = `${state.page}/${state.total}`;
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // LIGHTBOX
+  // ═══════════════════════════════════════════════════════════════
+  let lbCardId = null;
+
+  function openLightbox(tab) {
+    lbCardId = tab.id;
+    document.getElementById('lbTitle').textContent = tab.title;
+    document.getElementById('lbStory').textContent = tab.content;
+    document.getElementById('lbMeta').innerHTML =
+      `<span><i class="fas fa-medal" style="color:var(--red)"></i> ${esc(tab.sport || 'Sports Desk')}</span>
+       <span><i class="far fa-clock"></i> ${esc(tab.createdAt)}</span>
+       ${tab.pdfName ? `<span><i class="fas fa-file-pdf" style="color:var(--red)"></i> ${esc(tab.pdfName)}</span>` : ''}`;
+
+    const pdfArea = document.getElementById('lbPdfArea');
+    if (tab.pdfData && pdfState[tab.id]) {
+      pdfArea.style.display = 'flex';
+      updateLbPage();
+    } else if (tab.pdfData) {
+      pdfArea.style.display = 'flex';
+      loadPdf(tab.id, tab.pdfData).then(() => updateLbPage());
+    } else {
+      pdfArea.style.display = 'none';
+    }
+
+    document.getElementById('lightbox').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  async function updateLbPage() {
+    const state = pdfState[lbCardId];
+    if (!state) return;
+    const canvas = document.getElementById('lbCanvas');
+    const maxW   = Math.min(680, document.querySelector('.lb-canvas-wrap').clientWidth || 680);
+    await renderPageOnCanvas(lbCardId, canvas, maxW);
+    document.getElementById('lbPageLabel').textContent = `${state.page} / ${state.total}`;
+    document.getElementById('lbPrev').disabled = state.page <= 1;
+    document.getElementById('lbNext').disabled = state.page >= state.total;
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('lbClose').addEventListener('click', closeLightbox);
+  document.getElementById('lbBackdrop').addEventListener('click', closeLightbox);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+
+  document.getElementById('lbPrev').addEventListener('click', () => {
+    if (!lbCardId || !pdfState[lbCardId]) return;
+    if (pdfState[lbCardId].page > 1) { pdfState[lbCardId].page--; updateLbPage(); }
+  });
+  document.getElementById('lbNext').addEventListener('click', () => {
+    if (!lbCardId || !pdfState[lbCardId]) return;
+    if (pdfState[lbCardId].page < pdfState[lbCardId].total) { pdfState[lbCardId].page++; updateLbPage(); }
+  });
+
+  // ═══════════════════════════════════════════════════════════════
+  // AI GENERATOR
+  // ═══════════════════════════════════════════════════════════════
+  document.getElementById('aiPanelHeader').addEventListener('click', () => {
+    document.getElementById('aiPanel').classList.toggle('open');
+  });
+
+  document.getElementById('aiGenBtn').addEventListener('click', async () => {
+    const topic = document.getElementById('aiTopic').value.trim();
+    const sport = document.getElementById('aiSport').value.trim();
+    if (!topic) { toast('Enter a topic first.', 'err'); return; }
+
+    const btn    = document.getElementById('aiGenBtn');
+    const status = document.getElementById('aiStatus');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> GENERATING…';
+    status.className = 'ai-status info';
+    status.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Claude is writing your tabloid story…';
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: `You are a dramatic sports tabloid writer. Given a sports topic, produce a punchy tabloid headline and a 2-3 paragraph story (80–140 words total). Be sensational, energetic, and use sports tabloid language.
+Respond ONLY with valid JSON, no markdown, no backticks:
+{"headline":"...","story":"..."}`,
+          messages: [{ role: 'user', content: `Topic: ${topic}${sport ? '\nSport/League: ' + sport : ''}` }],
+        }),
+      });
+      const data = await res.json();
+      const raw  = data.content?.find(b => b.type === 'text')?.text || '';
+      const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+
+      document.getElementById('fTitle').value   = parsed.headline || '';
+      document.getElementById('fContent').value = parsed.story    || '';
+      if (sport) document.getElementById('fSport').value = sport;
+
+      status.className = 'ai-status success';
+      status.innerHTML = '<i class="fas fa-circle-check"></i> Story generated — review and publish!';
+      toast('AI story ready!', 'ok');
+    } catch(e) {
+      status.className = 'ai-status error';
+      status.innerHTML = `<i class="fas fa-circle-xmark"></i> ${e.message}`;
+      toast('Generation failed.', 'err');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-bolt"></i> GENERATE';
+    }
+  });
+
+  // ═══════════════════════════════════════════════════════════════
+  // PUBLISH
+  // ═══════════════════════════════════════════════════════════════
+  document.getElementById('publishBtn').addEventListener('click', publish);
+  document.getElementById('fContent').addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); publish(); }
+  });
+
+  function publish() {
+    const titleEl   = document.getElementById('fTitle');
+    const contentEl = document.getElementById('fContent');
+    const sportEl   = document.getElementById('fSport');
+
+    const title   = titleEl.value.trim();
+    const content = contentEl.value.trim();
+    const sport   = sportEl.value.trim();
+
+    if (!title)   { flash(titleEl);   toast('Enter a headline!', 'err'); return; }
+    if (!content) { flash(contentEl); toast('Write the story!',  'err'); return; }
+
+    const id = 'tid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+    tabloids.push({
+      id, title, sport: sport || '⚡ Breaking',
+      content,
+      pdfData:   pendingPdfB64  || null,
+      pdfName:   pendingPdfName || null,
+      createdAt: new Date().toLocaleString(),
+    });
+    save();
+    refresh();
+
+    // reset
+    titleEl.value = ''; contentEl.value = ''; sportEl.value = '';
+    fileInput.value = ''; pendingPdfB64 = null; pendingPdfName = null;
+    fileTag.classList.remove('visible');
+
+    toast('Tabloid published! 🎉', 'ok');
+    document.querySelector('.tabloid-card')?.scrollIntoView({ behavior:'smooth', block:'start' });
+  }
+
+  function flash(el) {
+    el.style.borderColor = 'var(--red)';
+    el.style.boxShadow   = '0 0 0 3px var(--red-glow)';
+    setTimeout(() => { el.style.borderColor = ''; el.style.boxShadow = ''; }, 800);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // SEARCH / SORT / RENDER
+  // ═══════════════════════════════════════════════════════════════
+  document.getElementById('searchInput').addEventListener('input', refresh);
+  document.getElementById('sortSelect').addEventListener('change', refresh);
+
+  function getFiltered() {
+    const q    = document.getElementById('searchInput').value.toLowerCase();
+    const sort = document.getElementById('sortSelect').value;
+    let list   = tabloids.filter(t =>
+      !q ||
+      t.title.toLowerCase().includes(q) ||
+      t.sport.toLowerCase().includes(q) ||
+      t.content.toLowerCase().includes(q)
+    );
+    if (sort === 'newest') list = [...list].reverse();
+    else if (sort === 'oldest') { /* natural order */ }
+    else if (sort === 'az') list.sort((a,b) => a.title.localeCompare(b.title));
+    else if (sort === 'za') list.sort((a,b) => b.title.localeCompare(a.title));
+    return list;
+  }
+
+  function refresh() {
+    document.getElementById('totalCount').textContent = tabloids.length;
+    const list = getFiltered();
+    document.getElementById('resultsCount').textContent =
+      list.length !== tabloids.length ? `${list.length} of ${tabloids.length} shown` : `${tabloids.length} total`;
+    renderGrid(list);
+  }
+
+  function renderGrid(list) {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      const q = document.getElementById('searchInput').value;
+      empty.innerHTML = q
+        ? `<i class="fas fa-magnifying-glass empty-state-icon"></i>
+           <h3>NO RESULTS</h3><p>Try a different search term</p>`
+        : `<i class="fas fa-newspaper empty-state-icon"></i>
+           <h3>NO TABLOIDS YET</h3><p>Create your first one above</p>`;
+      grid.appendChild(empty);
+      return;
+    }
+
+    list.forEach((tab, i) => {
+      const card = buildCard(tab, i);
+      grid.appendChild(card);
+    });
+  }
+
+  function buildCard(tab, idx) {
+    const card = document.createElement('div');
+    card.className = 'tabloid-card';
+    card.style.animationDelay = `${idx * 0.05}s`;
+    card.setAttribute('data-id', tab.id);
+
+    // ── PDF area ──
+    const pdfWrap = document.createElement('div');
+    pdfWrap.className = 'card-pdf-wrap';
+
+    const canvas = document.createElement('canvas');
+
+    // fullscreen btn
+    const fsBtn = document.createElement('button');
+    fsBtn.className = 'card-fullscreen-btn';
+    fsBtn.innerHTML = '<i class="fas fa-expand"></i>';
+    fsBtn.title = 'Open fullscreen';
+    fsBtn.addEventListener('click', e => { e.stopPropagation(); openLightbox(tab); });
+
+    // nav wrap (hidden until multi-page confirmed)
+    const navWrap = document.createElement('div');
+    navWrap.className = 'pdf-nav';
+    navWrap.style.display = 'none';
+
+    const prevBtn = document.createElement('button');
+    prevBtn.className = 'pdf-nav-btn prev-btn';
+    prevBtn.innerHTML = '<i class="fas fa-chevron-left"></i>';
+    prevBtn.addEventListener('click', async e => {
+      e.stopPropagation();
+      const s = pdfState[tab.id]; if (!s || s.page <= 1) return;
+      s.page--;
+      await renderPageOnCanvas(tab.id, canvas);
+      updateCardNav(tab.id, navWrap);
+    });
+
+    const pageLabel = document.createElement('span');
+    pageLabel.className = 'pdf-page-label page-lbl';
+
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'pdf-nav-btn next-btn';
+    nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
+    nextBtn.addEventListener('click', async e => {
+      e.stopPropagation();
+      const s = pdfState[tab.id]; if (!s || s.page >= s.total) return;
+      s.page++;
+      await renderPageOnCanvas(tab.id, canvas);
+      updateCardNav(tab.id, navWrap);
+    });
+
+    navWrap.append(prevBtn, pageLabel, nextBtn);
+
+    // headline overlay (always visible)
+    const headlineOver = document.createElement('div');
+    headlineOver.className = 'card-headline-over';
+    headlineOver.innerHTML = `<div class="card-title">${esc(tab.title)}</div>`;
+
+    if (tab.pdfData) {
+      const spinner = document.createElement('div');
+      spinner.className = 'pdf-spinner';
+      spinner.innerHTML = '<i class="fas fa-spinner"></i>';
+      pdfWrap.append(canvas, spinner, fsBtn, navWrap, headlineOver);
+      // fire-and-forget
+      initCardPdf(tab.id, tab.pdfData, canvas, spinner, navWrap);
+    } else {
+      const ph = document.createElement('div');
+      ph.className = 'no-pdf-placeholder';
+      ph.innerHTML = '<i class="fas fa-file-slash"></i><span>No PDF attached</span>';
+      pdfWrap.append(ph, headlineOver);
+      // still allow lightbox click
+      pdfWrap.style.cursor = 'default';
+    }
+
+    // ── Card body ──
+    const body = document.createElement('div');
+    body.className = 'card-body';
+
+    const summary = document.createElement('div');
+    summary.className = 'card-summary';
+    summary.textContent = tab.content;
+
+    const meta = document.createElement('div');
+    meta.className = 'card-meta';
+
+    const badge = document.createElement('div');
+    badge.className = 'sport-badge';
+    badge.textContent = tab.sport || 'Sports';
+
+    const time = document.createElement('div');
+    time.className = 'card-time';
+    time.innerHTML = `<i class="far fa-clock"></i> ${esc(tab.createdAt)}`;
+
+    const actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'card-action-btn';
+    delBtn.innerHTML = '<i class="fas fa-trash"></i>';
+    delBtn.title = 'Delete';
+    delBtn.addEventListener('click', e => { e.stopPropagation(); deleteTab(tab.id); });
+
+    actions.appendChild(delBtn);
+    meta.append(badge, time, actions);
+    body.append(summary, meta);
+
+    card.append(pdfWrap, body);
+
+    // open lightbox on card click (not on nav/action buttons)
+    card.addEventListener('click', () => openLightbox(tab));
+
+    return card;
+  }
+
+  function deleteTab(id) {
+    delete pdfState[id];
+    tabloids = tabloids.filter(t => t.id !== id);
+    save();
+    refresh();
+    toast('Deleted.', 'ok');
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // DATE
+  // ═══════════════════════════════════════════════════════════════
+  function updateDate() {
+    const el = document.getElementById('liveDate');
+    if (el) el.textContent = new Date().toLocaleDateString(undefined,
+      { weekday:'short', day:'numeric', month:'short', year:'numeric' });
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // HELPERS
+  // ═══════════════════════════════════════════════════════════════
+  function esc(s) {
+    return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // BOOT
+  // ═══════════════════════════════════════════════════════════════
+  load();
+  updateDate();
+  setInterval(updateDate, 60000);
+</script>
+</body>
+</html>
